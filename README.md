@@ -1,45 +1,44 @@
 # Password Checker
 
-Ein kleines Angular-Projekt zur Live-Analyse von Passwortstärke inklusive einer optionalen Prüfung gegen die "Have I Been Pwned"-Datenbank (k‑anonymisierte Abfrage).
+A small Angular project for live analysis of password strength with an optional check against the "Have I Been Pwned" (k-anonymized) database.
 
-Kurz: Das Projekt zeigt eine Komponente `PasswordChecker`, die Längen- und Zeichenvielfaltsregeln anwendet und Passwörter gegen Breach-Datenbanken prüft.
+In short: the project provides a `PasswordChecker` component that applies length and character variety rules and can check passwords against breach databases.
 
-Voraussetzungen
-- Node.js 18+ (empfohlen)
-- npm (passend zur Node-Version)
+Prerequisites
+- Node.js 18+ (recommended)
+- npm (matching the Node.js version)
 
-Schnellstart
+Quick start
 
-1) Abhängigkeiten installieren
+1) Install dependencies
 ```powershell
 npm ci
 ```
 
-2) Lokalen Dev-Server starten
+2) Start local dev server
 ```powershell
 npm start
 ```
 
-3) Unit-Tests ausführen
+3) Run unit tests
 ```powershell
 npm run test:unit
 ```
 
-Wichtige Befehle
-- npm start — startet Angular Dev Server
-- npm run build — produziert ein Produktions-Build
-- npm run test:unit — führt Unit-Tests (Vitest) aus
-- npm run test:unit:watch — Watch-Modus für Unit-Tests
+Important commands
+- npm start — starts the Angular dev server
+- npm run build — creates a production build
+- npm run test:unit — runs unit tests (Vitest)
+- npm run test:unit:watch — watch mode for unit tests
 
-Sicherheitshinweis
-- Das Projekt verwendet `crypto.subtle` zum lokalen Hashen von Passwörtern bevor Teile des Hashes an die HIBP-API gesendet werden. Niemals die rohen Passwörter an entfernte Dienste senden.
+Security note
+- The project uses `crypto.subtle` to hash passwords locally before sending parts of the hash to the HIBP API. Never send raw passwords to third-party services.
 
-Projektstruktur (auszugsweise)
-- src/app/pages/password-checker — Passwort-Analysetools und UI
+Project structure (excerpt)
+- src/app/pages/password-checker — password analysis tools and UI
 
-Mitwirken
-Siehe `CONTRIBUTING.md` für Hinweise zur lokalen Entwicklung, Tests und Pull-Request-Workflow.
+Contributing
+See `CONTRIBUTING.md` for local development, testing and pull request guidelines.
 
-Lizenz
-MIT — siehe LICENSE
-
+License
+MIT — see LICENSE

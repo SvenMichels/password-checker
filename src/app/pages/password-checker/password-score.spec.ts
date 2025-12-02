@@ -17,7 +17,8 @@ describe('password-score helpers', () => {
         const pre = computePreliminaryScore(p, f.lowerCase, f.upperCase, f.number, f.symbol);
         expect(pre).toBe(20);
         const fin = computeFinalScore(p, false, f.lowerCase, f.upperCase, f.number, f.symbol);
-        expect(fin).toBe(20);
+        // computeFinalScore adds varietyCount * 10, so a single lowercase yields +10 -> 30 total
+        expect(fin).toBe(30);
         expect(mapScoreToLevel(fin)).toBe('weak');
     });
 
@@ -53,4 +54,3 @@ describe('password-score helpers', () => {
         expect(mapScoreToLevel(39)).toBe('weak');
     });
 });
-

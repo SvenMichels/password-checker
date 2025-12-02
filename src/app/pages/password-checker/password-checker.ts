@@ -12,8 +12,15 @@ interface PasswordChecks {
     upperCase: boolean;
     number: boolean;
     symbol: boolean;
+    isSecure?: boolean;
 }
 
+/**
+ * PasswordChecker component
+ *
+ * Live analysis of a password: local checks (length, character variety)
+ * plus an optional breach check against HIBP (k-anonymized query).
+ */
 @Component({
     selector: 'app-password-checker',
     imports: [
@@ -28,11 +35,18 @@ interface PasswordChecks {
 export class PasswordChecker {
     private readonly cdr = inject(ChangeDetectorRef);
 
+    /**
+     * Asynchronously checks whether a password appears in the HIBP database.
+     * The password is hashed locally with SHA-1 and only the prefix is sent to the API.
+     *
+     * @param password - plaintext password
+     * @returns true if the password was found in the HIBP response
+     */
     private async isPasswordBreached(password: string): Promise<boolean> {
         try {
             const encoder = new TextEncoder();
             const data = encoder.encode(password);
-            const hashBuffer = await crypto.subtle.digest('SHA-1', data);
+            const hashBuffer: ArrayBuffer = await crypto.subtle.digest('SHA-1', data);
             const hashArray: number[] = Array.from(new Uint8Array(hashBuffer));
             const fullHash: string = hashArray
               .map((b: number): string => b.toString(16).padStart(2, '0'))
@@ -44,7 +58,7 @@ export class PasswordChecker {
 
             console.debug('[HIBP] fetching prefix:', prefix);
 
-            const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
+            const response: Response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
                 headers: {
                     'Add-Padding': 'true',
                 },
@@ -74,11 +88,16 @@ export class PasswordChecker {
         }
     }
 
+    /** Reactive form control for the password input */
     passwordControl = new FormControl<string>('', { nonNullable: true });
 
+    /** Numeric score (0-100) of the current input */
     strengthScore: number = 0;
+
+    /** Level label ('empty'|'weak'|'medium'|'strong'|'breached') */
     strengthLevel: PasswordStrengthLevel = 'empty';
 
+    /** Individual checks (for the UI checklist) */
     checks: PasswordChecks = {
         isBreached: false,
         minLength: false,
@@ -86,7 +105,7 @@ export class PasswordChecker {
         upperCase: false,
         number: false,
         symbol: false,
-    };
+    } as PasswordChecks & { isSecure?: boolean };
 
     constructor() {
         console.debug('PasswordChecker constructed');
@@ -95,6 +114,13 @@ export class PasswordChecker {
         });
     }
 
+    /**
+     * Evaluates the password synchronously and asynchronously.
+     * - Immediate: perform local checks and compute a preliminary score.
+     * - Async: perform breach check and compute a final score afterward.
+     *
+     * @param password - plaintext password
+     */
     private async evaluatePassword(password: string): Promise<void> {
         if (!password) {
             this.strengthScore = 0;
@@ -106,7 +132,8 @@ export class PasswordChecker {
                 upperCase: false,
                 number: false,
                 symbol: false,
-            };
+                isSecure: false,
+            } as PasswordChecks & { isSecure?: boolean };
             return;
         }
 
@@ -117,6 +144,14 @@ export class PasswordChecker {
         const symbol: boolean = /[^A-Za-z0-9]/.test(password);
         let isBreached: boolean = false;
 
+        const varietyCount = [
+            lowerCase,
+            upperCase,
+            number,
+            symbol,
+        ].filter(Boolean).length;
+        const isSecure: boolean = password.length >= 16 && varietyCount >= 3;
+
         this.checks = {
             isBreached,
             minLength,
@@ -124,9 +159,10 @@ export class PasswordChecker {
             upperCase,
             number,
             symbol,
-        };
+            isSecure,
+        } as PasswordChecks & { isSecure?: boolean };
 
-        const preliminaryScore = computePreliminaryScore(password, lowerCase, upperCase, number, symbol);
+        const preliminaryScore: number = computePreliminaryScore(password, lowerCase, upperCase, number, symbol);
         this.strengthScore = preliminaryScore;
         this.strengthLevel = mapScoreToLevel(preliminaryScore);
 
@@ -143,7 +179,7 @@ export class PasswordChecker {
             this.checks = {
                 ...this.checks,
                 isBreached: true,
-            };
+            } as PasswordChecks & { isSecure?: boolean };
         }
 
         this.checks = {
@@ -153,15 +189,21 @@ export class PasswordChecker {
             upperCase,
             number,
             symbol,
-        };
+            isSecure,
+        } as PasswordChecks & { isSecure?: boolean };
 
-        const finalScore = computeFinalScore(password, isBreached, lowerCase, upperCase, number, symbol);
-        this.strengthScore = finalScore;
+        const finalScore: number = computeFinalScore(password, isBreached, lowerCase, upperCase, number, symbol);
 
-        if (isBreached) {
-            this.strengthLevel = 'breached';
+        if (isSecure && mapScoreToLevel(finalScore) === 'strong' && !isBreached) {
+            this.strengthScore = 100;
+            this.strengthLevel = 'strong';
         } else {
-            this.strengthLevel = mapScoreToLevel(finalScore);
+            this.strengthScore = finalScore;
+            if (isBreached) {
+                this.strengthLevel = 'breached';
+            } else {
+                this.strengthLevel = mapScoreToLevel(finalScore);
+            }
         }
 
         try {
@@ -171,6 +213,7 @@ export class PasswordChecker {
         }
     }
 
+    /** Short label for the UI based on the current strengthLevel */
     get strengthLabel(): string {
         switch (this.strengthLevel) {
             case 'breached':
@@ -186,6 +229,7 @@ export class PasswordChecker {
         }
     }
 
+    /** Description for the UI based on the current strengthLevel */
     get strengthDescription(): string {
         switch (this.strengthLevel) {
             case 'breached':
