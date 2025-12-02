@@ -2,10 +2,10 @@ import { Component, ChangeDetectionStrategy, inject, ChangeDetectorRef } from '@
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
-type PasswordStrengthLevel = 'empty' | 'weak' | 'medium' | 'strong' | 'breched';
+type PasswordStrengthLevel = 'empty' | 'weak' | 'medium' | 'strong' | 'breached';
 
 interface PasswordChecks {
-    isBreched: boolean;
+    isBreached: boolean;
     minLength: boolean;
     lowerCase: boolean;
     upperCase: boolean;
@@ -32,14 +32,14 @@ export class PasswordChecker {
             const encoder = new TextEncoder();
             const data = encoder.encode(password);
             const hashBuffer = await crypto.subtle.digest('SHA-1', data);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            const fullHash = hashArray
-              .map((b) => b.toString(16).padStart(2, '0'))
+            const hashArray: number[] = Array.from(new Uint8Array(hashBuffer));
+            const fullHash: string = hashArray
+              .map((b: number): string => b.toString(16).padStart(2, '0'))
               .join('')
               .toUpperCase();
 
-            const prefix = fullHash.slice(0, 5);
-            const suffix = fullHash.slice(5);
+            const prefix: string = fullHash.slice(0, 5);
+            const suffix: string = fullHash.slice(5);
 
             console.debug('[HIBP] fetching prefix:', prefix);
 
@@ -56,11 +56,8 @@ export class PasswordChecker {
                 return false;
             }
 
-            const body = await response.text();
-
-            console.debug('[HIBP] response length:', body.length);
-
-            const lines = body.split('\n');
+            const body: string = await response.text();
+            const lines: string[] = body.split('\n');
 
             for (const line of lines) {
                 const [ hashSuffix ] = line.trim().split(':');
@@ -82,7 +79,7 @@ export class PasswordChecker {
     strengthLevel: PasswordStrengthLevel = 'empty';
 
     checks: PasswordChecks = {
-        isBreched: false,
+        isBreached: false,
         minLength: false,
         lowerCase: false,
         upperCase: false,
@@ -92,49 +89,26 @@ export class PasswordChecker {
 
     constructor() {
         console.debug('PasswordChecker constructed');
-        this.passwordControl.valueChanges.subscribe((value) => {
-            this.evaluatePassword(value ?? '');
+        this.passwordControl.valueChanges.subscribe((value: string): void => {
+            this.evaluatePassword(value ?? '').then();
         });
     }
 
-    private async evaluatePassword(password: string): Promise<void> {
-        if (!password) {
-            this.strengthScore = 0;
-            this.strengthLevel = 'empty';
-            this.checks = {
-                isBreched: false,
-                minLength: false,
-                lowerCase: false,
-                upperCase: false,
-                number: false,
-                symbol: false,
-            };
-            return;
-        }
+    // Map a numeric score to the level label
+    private mapScoreToLevel(score: number): PasswordStrengthLevel {
+        if (score >= 80) return 'strong';
+        if (score >= 40) return 'medium';
+        return 'weak';
+    }
 
-        const minLength: boolean = password.length >= 12;
-        const lowerCase: boolean = /[a-z]/.test(password);
-        const upperCase: boolean = /[A-Z]/.test(password);
-        const number: boolean = /\d/.test(password);
-        const symbol: boolean = /[^A-Za-z0-9]/.test(password);
-        let isBreched: boolean = false;
-
-        this.checks = {
-            isBreched,
-            minLength,
-            lowerCase,
-            upperCase,
-            number,
-            symbol,
-        };
-
-
-        let score: number = 0;
+    // Preliminary score calculation used for immediate feedback before breach check
+    private computePreliminaryScore(password: string, lowerCase: boolean, upperCase: boolean, number: boolean, symbol: boolean): number {
+        let score = 0;
         if (password.length >= 8) score += 20;
         if (password.length >= 12) score += 20;
         if (password.length >= 16) score += 10;
 
-        let varietyCount: number = [
+        const varietyCount = [
             lowerCase,
             upperCase,
             number,
@@ -149,61 +123,20 @@ export class PasswordChecker {
             score += 10;
         }
 
-
         if (score > 100) score = 100;
         if (score < 0) score = 0;
-        this.strengthScore = score;
+        return score;
+    }
 
-        if (score >= 80) {
-            this.strengthLevel = 'strong';
-        } else if (score >= 40) {
-            this.strengthLevel = 'medium';
-        } else {
-            this.strengthLevel = 'weak';
-        }
-
-
-        const currentPassword = password;
-
-        const breached = await this.isPasswordBreached(currentPassword);
-
-        // Falls der User inzwischen weitergetippt hat,
-        // einfach nicht mehr updaten:
-        if (this.passwordControl.value !== currentPassword) {
-            return;
-        }
-
-        if (breached) {
-            isBreched = true;
-
-            // Checks-Objekt aktualisieren
-            this.checks = {
-                ...this.checks,
-                isBreched: true,
-            };
-
-            // Score hart bestrafen + Label auf "breched"
-            this.strengthScore = Math.max(0, this.strengthScore - 50);
-            this.strengthLevel = 'breched';
-        }
-
-        this.checks = {
-            isBreched,
-            minLength,
-            lowerCase,
-            upperCase,
-            number,
-            symbol,
-        };
-
-        // Recompute final score (reuse variables to avoid redeclaration errors)
-        score = 0;
-        if (isBreched) score -= 50;
+    // Final score calculation after breach check
+    private computeFinalScore(password: string, isBreached: boolean, lowerCase: boolean, upperCase: boolean, number: boolean, symbol: boolean): number {
+        let score = 0;
+        if (isBreached) score -= 50;
         if (password.length >= 8) score += 20;
         if (password.length >= 12) score += 20;
         if (password.length >= 16) score += 10;
 
-        varietyCount = [
+        const varietyCount = [
             lowerCase,
             upperCase,
             number,
@@ -217,27 +150,88 @@ export class PasswordChecker {
 
         if (score > 100) score = 100;
         if (score < 0) score = 0;
-        this.strengthScore = score;
+        return score;
+    }
 
-        if (score >= 80) {
-            this.strengthLevel = 'strong';
-        } else if (score >= 40) {
-            this.strengthLevel = 'medium';
-        } else {
-            this.strengthLevel = 'weak';
+    private async evaluatePassword(password: string): Promise<void> {
+        if (!password) {
+            this.strengthScore = 0;
+            this.strengthLevel = 'empty';
+            this.checks = {
+                isBreached: false,
+                minLength: false,
+                lowerCase: false,
+                upperCase: false,
+                number: false,
+                symbol: false,
+            };
+            return;
         }
 
-        // Force detection for OnPush after async work
+        const minLength: boolean = password.length >= 12;
+        const lowerCase: boolean = /[a-z]/.test(password);
+        const upperCase: boolean = /[A-Z]/.test(password);
+        const number: boolean = /\d/.test(password);
+        const symbol: boolean = /[^A-Za-z0-9]/.test(password);
+        let isBreached: boolean = false;
+
+        this.checks = {
+            isBreached,
+            minLength,
+            lowerCase,
+            upperCase,
+            number,
+            symbol,
+        };
+
+        const preliminaryScore = this.computePreliminaryScore(password, lowerCase, upperCase, number, symbol);
+        this.strengthScore = preliminaryScore;
+        this.strengthLevel = this.mapScoreToLevel(preliminaryScore);
+
+        const currentPassword: string = password;
+
+        const breached: boolean = await this.isPasswordBreached(currentPassword);
+
+        if (this.passwordControl.value !== currentPassword) {
+            return;
+        }
+
+        if (breached) {
+            isBreached = true;
+            this.checks = {
+                ...this.checks,
+                isBreached: true,
+            };
+        }
+
+        this.checks = {
+            isBreached,
+            minLength,
+            lowerCase,
+            upperCase,
+            number,
+            symbol,
+        };
+
+        const finalScore = this.computeFinalScore(password, isBreached, lowerCase, upperCase, number, symbol);
+        this.strengthScore = finalScore;
+
+        if (isBreached) {
+            this.strengthLevel = 'breached';
+        } else {
+            this.strengthLevel = this.mapScoreToLevel(finalScore);
+        }
+
         try {
             this.cdr.markForCheck();
         } catch {
-            // noop - best effort
+            // Ignore change detection errors
         }
     }
 
     get strengthLabel(): string {
         switch (this.strengthLevel) {
-            case 'breched':
+            case 'breached':
                 return 'Breached';
             case 'weak':
                 return 'Weak';
@@ -252,7 +246,7 @@ export class PasswordChecker {
 
     get strengthDescription(): string {
         switch (this.strengthLevel) {
-            case 'breched':
+            case 'breached':
                 return 'This password has been found in data breaches. Avoid using it.';
             case 'weak':
                 return 'Better not use this in production. Add length and more character types.';
