@@ -1,1 +1,153 @@
-/* You can add global styles to this file, and also import other style files */
+:root { /* Brand Core */
+    --pb-emerald-400: #34D399;
+    --pb-emerald-500: #10B981;
+    --pb-emerald-600: #059669;
+
+    --pb-violet-500: #8B5CF6;
+    --pb-violet-600: #7C3AED;
+    --pb-violet-700: #6D28D9;
+
+    --pb-slate-950: #020617;
+    --pb-slate-900: #0F172A;
+    --pb-slate-800: #1E293B;
+    --pb-slate-700: #334155;
+    --pb-slate-600: #475569;
+
+    --pb-gray-100: #E5E7EB;
+    --pb-gray-300: #D1D5DB;
+    --pb-gray-500: #6B7280;
+    --pb-gray-700: #374151;
+
+    --pb-white: #FFFFFF;
+    --pb-black: #000000;
+
+    /* UI Accents */
+    --pb-accent-yellow: #FACC15;
+    --pb-accent-orange: #FB923C;
+    --pb-accent-blue: #3B82F6;
+    --pb-accent-pink: #EC4899;
+
+    /* Status Colors */
+    --pb-success: #22C55E;
+    --pb-warning: #F59E0B;
+    --pb-error: #EF4444;
+    --pb-info: #0EA5E9;
+
+    /* Neon / Glow Styles */
+    --pb-neon-green: #39FF14;
+    --pb-neon-purple: #BC13FE;
+    --pb-neon-blue: #04D9FF;
+
+    /* Alpha Variants */
+    --pb-white-05: rgba(255, 255, 255, 0.05);
+    --pb-white-10: rgba(255, 255, 255, 0.10);
+    --pb-white-20: rgba(255, 255, 255, 0.20);
+
+    --pb-black-05: rgba(0, 0, 0, 0.05);
+    --pb-black-10: rgba(0, 0, 0, 0.10);
+    --pb-black-20: rgba(0, 0, 0, 0.20);
+
+    /* Shadow Colors */
+    --pb-shadow-soft: rgba(0, 0, 0, 0.25);
+    --pb-shadow-strong: rgba(0, 0, 0, 0.45);
+
+    /* Gradient Specials */
+    --pb-gradient-primary: linear-gradient(135deg, var(--pb-emerald-400), var(--pb-violet-500));
+    --pb-gradient-dark: linear-gradient(135deg, var(--pb-slate-950), var(--pb-slate-800));
+    --pb-gradient-neon: linear-gradient(135deg, var(--pb-neon-purple), var(--pb-neon-blue));
+
+    /* Frosted Glass */
+    --pb-blur-bg: rgba(255, 255, 255, 0.06);
+    --pb-blur-border: rgba(255, 255, 255, 0.15);
+
+    /* Borders */
+    --pb-border-light: rgba(255, 255, 255, 0.08);
+    --pb-border-dark: rgba(0, 0, 0, 0.3);
+
+    /* Transitions */
+    --pb-transition-fast: 150ms ease;
+    --pb-transition-normal: 250ms ease;
+    --pb-transition-smooth: 350ms ease;
+
+    /* Base Backgrounds */
+    --pb-bg: rgba(0, 3, 25, 1);
+    --pb-bg-alt: #13132b;
+    --pb-bg-dark-alt: #080818;
+
+    /* Surfaces */
+    --pb-surface: #1c1c38;
+    --pb-surface-dark-alt: #12122a;
+
+    /* Text */
+    --pb-text: #e5e7eb;
+    --pb-text-muted: #9ca3af;
+    --pb-text-inverse: #0a0a1a;
+    --pb-text-dark-alt: #c7cad1;
+
+    /* Primary */
+    --pb-primary-lighter: #60a5fa;
+    --pb-primary-light: #3b82f6;
+    --pb-primary-medium: #2957b8;
+    --pb-primary: #1e3a8a;
+    --pb-primary-deep: #182f70;
+    --pb-primary-dark: #162861;
+    --pb-primary-dark-alt: #0f1c45;
+    --pb-primary-darkest: #0a112b;
+
+    /* Secondary */
+    --pb-secondary-lighter: #a78bfa;
+    --pb-secondary-light: #7c3aed;
+    --pb-secondary-medium: #6222c4;
+    --pb-secondary: #4c1d95;
+    --pb-secondary-deep: #3a1675;
+    --pb-secondary-dark: #30115e;
+    --pb-secondary-dark-alt: #1b0141;
+    --pb-secondary-darkest: #100026;
+
+    /* Accent (Neon PixelByte Green) */
+    --pb-accent: #39ff14;
+    --pb-accent-light: #69ff4a;
+    --pb-accent-dark: #1eb30a;
+    --pb-accent-dark-alt: #0e6605;
+
+    /* Borders */
+    --pb-border: #2d2d44;
+    --pb-border-alt: #0000c5;
+    --pb-border-dark-alt: #1a1a33;
+
+    /* Highlights & Utility */
+    --pb-highlight: #00ffd0;
+    --pb-highlight-dark: #009f87;
+    --pb-highlight-dark-alt: #00665a;
+
+    --pb-transparent: rgba(0, 0, 0, 0);
+
+    --pb-shadow-sm: 0 2px 6px rgba(0, 0, 0, .3);
+    --pb-shadow-md: 0 6px 20px rgba(0, 0, 0, .35);
+    --pb-shadow-lg: 0 12px 30px rgba(0, 0, 0, .45);
+    --pb-transition: .25s ease;
+    --gap-small: clamp(8px, 1.5vw, 16px);
+    --gap-medium: clamp(12px, 2vw, 24px);
+    --gap-large: clamp(16px, 3vw, 32px);
+    --radius: 0.75rem;
+
+    /* Font Sizes */
+    --pb-fs: 1rem;
+    --pb-fs-medium: 1.125rem;
+    --pb-fs-large: 1.55rem;
+
+    --pb-mar-auto: auto;
+
+    /* radial-gradient background example */
+    --pb-gradient-bg-dark: radial-gradient(
+            circle at top left,
+            rgba(27, 57, 70, 0.6),
+            rgba(5, 11, 16, 0.95) 67%
+    );
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
