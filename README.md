@@ -1,59 +1,45 @@
-# PasswordChecker
+# Password Checker
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.1.
+Ein kleines Angular-Projekt zur Live-Analyse von Passwortstärke inklusive einer optionalen Prüfung gegen die "Have I Been Pwned"-Datenbank (k‑anonymisierte Abfrage).
 
-## Development server
+Kurz: Das Projekt zeigt eine Komponente `PasswordChecker`, die Längen- und Zeichenvielfaltsregeln anwendet und Passwörter gegen Breach-Datenbanken prüft.
 
-To start a local development server, run:
+Voraussetzungen
+- Node.js 18+ (empfohlen)
+- npm (passend zur Node-Version)
 
-```bash
-ng serve
+Schnellstart
+
+1) Abhängigkeiten installieren
+```powershell
+npm ci
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+2) Lokalen Dev-Server starten
+```powershell
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
+3) Unit-Tests ausführen
+```powershell
+npm run test:unit
 ```
 
-## Building
+Wichtige Befehle
+- npm start — startet Angular Dev Server
+- npm run build — produziert ein Produktions-Build
+- npm run test:unit — führt Unit-Tests (Vitest) aus
+- npm run test:unit:watch — Watch-Modus für Unit-Tests
 
-To build the project run:
+Sicherheitshinweis
+- Das Projekt verwendet `crypto.subtle` zum lokalen Hashen von Passwörtern bevor Teile des Hashes an die HIBP-API gesendet werden. Niemals die rohen Passwörter an entfernte Dienste senden.
 
-```bash
-ng build
-```
+Projektstruktur (auszugsweise)
+- src/app/pages/password-checker — Passwort-Analysetools und UI
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Mitwirken
+Siehe `CONTRIBUTING.md` für Hinweise zur lokalen Entwicklung, Tests und Pull-Request-Workflow.
 
-## Running unit tests
+Lizenz
+MIT — siehe LICENSE
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

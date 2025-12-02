@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { computePreliminaryScore, computeFinalScore, mapScoreToLevel } from './password-score';
 
 type PasswordStrengthLevel = 'empty' | 'weak' | 'medium' | 'strong' | 'breached';
 
@@ -94,65 +95,6 @@ export class PasswordChecker {
         });
     }
 
-    // Map a numeric score to the level label
-    private mapScoreToLevel(score: number): PasswordStrengthLevel {
-        if (score >= 80) return 'strong';
-        if (score >= 40) return 'medium';
-        return 'weak';
-    }
-
-    // Preliminary score calculation used for immediate feedback before breach check
-    private computePreliminaryScore(password: string, lowerCase: boolean, upperCase: boolean, number: boolean, symbol: boolean): number {
-        let score = 0;
-        if (password.length >= 8) score += 20;
-        if (password.length >= 12) score += 20;
-        if (password.length >= 16) score += 10;
-
-        const varietyCount = [
-            lowerCase,
-            upperCase,
-            number,
-            symbol,
-        ].filter(Boolean).length;
-
-        if (varietyCount >= 2) score += 10;
-        if (varietyCount >= 3) score += 10;
-        if (varietyCount === 4) score += 10;
-
-        if (varietyCount >= 3 && password.length >= 12) {
-            score += 10;
-        }
-
-        if (score > 100) score = 100;
-        if (score < 0) score = 0;
-        return score;
-    }
-
-    // Final score calculation after breach check
-    private computeFinalScore(password: string, isBreached: boolean, lowerCase: boolean, upperCase: boolean, number: boolean, symbol: boolean): number {
-        let score = 0;
-        if (isBreached) score -= 50;
-        if (password.length >= 8) score += 20;
-        if (password.length >= 12) score += 20;
-        if (password.length >= 16) score += 10;
-
-        const varietyCount = [
-            lowerCase,
-            upperCase,
-            number,
-            symbol,
-        ].filter(Boolean).length;
-        score += varietyCount * 10;
-
-        if (varietyCount >= 3 && password.length >= 12) {
-            score += 10;
-        }
-
-        if (score > 100) score = 100;
-        if (score < 0) score = 0;
-        return score;
-    }
-
     private async evaluatePassword(password: string): Promise<void> {
         if (!password) {
             this.strengthScore = 0;
@@ -184,9 +126,9 @@ export class PasswordChecker {
             symbol,
         };
 
-        const preliminaryScore = this.computePreliminaryScore(password, lowerCase, upperCase, number, symbol);
+        const preliminaryScore = computePreliminaryScore(password, lowerCase, upperCase, number, symbol);
         this.strengthScore = preliminaryScore;
-        this.strengthLevel = this.mapScoreToLevel(preliminaryScore);
+        this.strengthLevel = mapScoreToLevel(preliminaryScore);
 
         const currentPassword: string = password;
 
@@ -213,13 +155,13 @@ export class PasswordChecker {
             symbol,
         };
 
-        const finalScore = this.computeFinalScore(password, isBreached, lowerCase, upperCase, number, symbol);
+        const finalScore = computeFinalScore(password, isBreached, lowerCase, upperCase, number, symbol);
         this.strengthScore = finalScore;
 
         if (isBreached) {
             this.strengthLevel = 'breached';
         } else {
-            this.strengthLevel = this.mapScoreToLevel(finalScore);
+            this.strengthLevel = mapScoreToLevel(finalScore);
         }
 
         try {
