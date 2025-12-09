@@ -27,7 +27,9 @@
             ],
             "styles": [
               "src/styles.css"
-            ]
+            ],
+            "baseHref": "/projects/password-checker/",
+            "deployUrl": "/projects/password-checker/"
           },
           "configurations": {
             "production": {
@@ -48,7 +50,9 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "baseHref": "/",
+              "deployUrl": "/"
             }
           },
           "defaultConfiguration": "production"

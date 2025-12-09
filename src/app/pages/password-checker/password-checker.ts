@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, ChangeDetectorRef } from '@
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { computePreliminaryScore, computeFinalScore, mapScoreToLevel } from './password-score';
+import { debounceTime } from 'rxjs/operators';
 
 type PasswordStrengthLevel = 'empty' | 'weak' | 'medium' | 'strong' | 'breached';
 
@@ -107,11 +108,17 @@ export class PasswordChecker {
         symbol: false,
     } as PasswordChecks & { isSecure?: boolean };
 
+    /**
+     * Sets up the reactive form subscription to evaluate password strength with debounce.
+     */
     constructor() {
-        console.debug('PasswordChecker constructed');
-        this.passwordControl.valueChanges.subscribe((value: string): void => {
-            this.evaluatePassword(value ?? '').then();
-        });
+        this.passwordControl.valueChanges
+          .pipe(
+            debounceTime(400),
+          )
+          .subscribe((value: string): void => {
+              this.evaluatePassword(value ?? '').then();
+          });
     }
 
     /**
@@ -120,9 +127,10 @@ export class PasswordChecker {
      * - Async: perform breach check and compute a final score afterward.
      *
      * @param password - plaintext password
+     * @returns promise that resolves when both local and breach checks finish
      */
     private async evaluatePassword(password: string): Promise<void> {
-        if (!password) {
+        if (!password || password.trim().length === 0) {
             this.strengthScore = 0;
             this.strengthLevel = 'empty';
             this.checks = {
@@ -133,7 +141,13 @@ export class PasswordChecker {
                 number: false,
                 symbol: false,
                 isSecure: false,
-            } as PasswordChecks & { isSecure?: boolean };
+            };
+
+            try {
+                this.cdr.markForCheck();
+            } catch {
+            }
+
             return;
         }
 
@@ -144,13 +158,13 @@ export class PasswordChecker {
         const symbol: boolean = /[^A-Za-z0-9]/.test(password);
         let isBreached: boolean = false;
 
-        const varietyCount = [
+        const varietyCount: number = [
             lowerCase,
             upperCase,
             number,
             symbol,
         ].filter(Boolean).length;
-        const isSecure: boolean = password.length >= 16 && varietyCount >= 3;
+        const isSecure: boolean = password.length >= 12 && varietyCount >= 3;
 
         this.checks = {
             isBreached,
@@ -201,6 +215,8 @@ export class PasswordChecker {
             this.strengthScore = finalScore;
             if (isBreached) {
                 this.strengthLevel = 'breached';
+                this.strengthScore = 0;
+                this.checks.isSecure = false;
             } else {
                 this.strengthLevel = mapScoreToLevel(finalScore);
             }
@@ -209,11 +225,15 @@ export class PasswordChecker {
         try {
             this.cdr.markForCheck();
         } catch {
-            // Ignore change detection errors
+            // no op, change detector might be destroyed already
         }
     }
 
-    /** Short label for the UI based on the current strengthLevel */
+    /**
+     * Short label for the UI based on the current strength level.
+     *
+     * @returns translated label representing the current strength state
+     */
     get strengthLabel(): string {
         switch (this.strengthLevel) {
             case 'breached':
@@ -229,7 +249,11 @@ export class PasswordChecker {
         }
     }
 
-    /** Description for the UI based on the current strengthLevel */
+    /**
+     * Description for the UI based on the current strength level.
+     *
+     * @returns helper text guiding the user for the current strength state
+     */
     get strengthDescription(): string {
         switch (this.strengthLevel) {
             case 'breached':
